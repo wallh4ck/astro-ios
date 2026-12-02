@@ -15,8 +15,12 @@
 HUD-оверлей с системной статистикой и виджетом для **rootless iOS 16**. Показывает выбранные показатели поверх интерфейса, а в Пункте управления живёт отдельный виджет 3×2.
 
 <p align="center">
-  <img src="assets/pulse-hud.jpg" width="300" alt="Оверлей Pulse">
-  <img src="assets/pulse-cc.jpg" width="300" alt="Pulse в Пункте управления">
+  <img src="assets/pulse-hud.jpg" width="280" alt="Оверлей Pulse">
+  <img src="assets/pulse-cc.jpg" width="280" alt="Pulse в Пункте управления">
+</p>
+<p align="center">
+  <img src="assets/pulse-widget.jpg" width="420" alt="Виджет Pulse">
+  <img src="assets/pulse-panel.jpg" width="280" alt="Панель настроек Pulse">
 </p>
 
 ### Возможности
