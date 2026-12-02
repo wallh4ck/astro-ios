@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PreferenceSpecifiers</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Pulse</string>
+			<key>footerText</key>
+			<string>Включение и выключение — кнопка «Pulse» в Пункте управления. Если её нет, добавьте: Настройки → Пункт управления. Изменения применяются без перезапуска приложений.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Показывать оверлей</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Блоки статистики</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showFPS</string>
+			<key>label</key>
+			<string>FPS</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showFrameTime</string>
+			<key>label</key>
+			<string>Время кадра</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showCPU</string>
+			<key>label</key>
+			<string>Загрузка CPU</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showTemp</string>
+			<key>label</key>
+			<string>Температура</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showRAM</string>
+			<key>label</key>
+			<string>Память приложения</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showThermal</string>
+			<key>label</key>
+			<string>Термостатус</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showBattery</string>
+			<key>label</key>
+			<string>Батарея</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Позиция и масштаб</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSListSpecifier</string>
+			<key>key</key>
+			<string>position</string>
+			<key>label</key>
+			<string>Позиция оверлея</string>
+			<key>default</key>
+			<string>topLeft</string>
+			<key>values</key>
+			<array>
+				<string>topLeft</string>
+				<string>topRight</string>
+				<string>bottomLeft</string>
+				<string>bottomRight</string>
+				<string>topCenter</string>
+				<string>bottomCenter</string>
+			</array>
+			<key>titles</key>
+			<array>
+				<string>Слева сверху</string>
+				<string>Справа сверху</string>
+				<string>Слева снизу</string>
+				<string>Справа снизу</string>
+				<string>Центр сверху</string>
+				<string>Центр снизу</string>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>scale</string>
+			<key>label</key>
+			<string>Масштаб</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.6</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Цветовая схема</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSListSpecifier</string>
+			<key>key</key>
+			<string>theme</string>
+			<key>label</key>
+			<string>Схема</string>
+			<key>default</key>
+			<string>neon</string>
+			<key>values</key>
+			<array>
+				<string>neon</string>
+				<string>cyberpunk</string>
+				<string>ice</string>
+				<string>sunset</string>
+				<string>mono</string>
+				<string>matrix</string>
+			</array>
+			<key>titles</key>
+			<array>
+				<string>Neon Green</string>
+				<string>Cyberpunk</string>
+				<string>Ice Blue</string>
+				<string>Sunset</string>
+				<string>Monochrome</string>
+				<string>Matrix</string>
+			</array>
+		</dict>
+	</array>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Pulse</string>
+			<key>footerText</key>
+			<string>Включение и выключение — кнопка «Pulse» в Пункте управления. Если её нет, добавьте: Настройки → Пункт управления. Изменения применяются без перезапуска приложений.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Показывать оверлей</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Блоки статистики</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showFPS</string>
+			<key>label</key>
+			<string>FPS</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showFrameTime</string>
+			<key>label</key>
+			<string>Время кадра</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showCPU</string>
+			<key>label</key>
+			<string>Загрузка CPU</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showTemp</string>
+			<key>label</key>
+			<string>Температура</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showRAM</string>
+			<key>label</key>
+			<string>Память приложения</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showThermal</string>
+			<key>label</key>
+			<string>Термостатус</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>showBattery</string>
+			<key>label</key>
+			<string>Батарея</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Позиция и масштаб</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSListSpecifier</string>
+			<key>key</key>
+			<string>position</string>
+			<key>label</key>
+			<string>Позиция оверлея</string>
+			<key>default</key>
+			<string>topLeft</string>
+			<key>values</key>
+			<array>
+				<string>topLeft</string>
+				<string>topRight</string>
+				<string>bottomLeft</string>
+				<string>bottomRight</string>
+				<string>topCenter</string>
+				<string>bottomCenter</string>
+			</array>
+			<key>titles</key>
+			<array>
+				<string>Слева сверху</string>
+				<string>Справа сверху</string>
+				<string>Слева снизу</string>
+				<string>Справа снизу</string>
+				<string>Центр сверху</string>
+				<string>Центр снизу</string>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>scale</string>
+			<key>label</key>
+			<string>Масштаб</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.6</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupSpecifier</string>
+			<key>title</key>
+			<string>Цветовая схема</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSListSpecifier</string>
+			<key>key</key>
+			<string>theme</string>
+			<key>label</key>
+			<string>Схема</string>
+			<key>default</key>
+			<string>neon</string>
+			<key>values</key>
+			<array>
+				<string>neon</string>
+				<string>cyberpunk</string>
+				<string>ice</string>
+				<string>sunset</string>
+				<string>mono</string>
+				<string>matrix</string>
+			</array>
+			<key>titles</key>
+			<array>
+				<string>Neon Green</string>
+				<string>Cyberpunk</string>
+				<string>Ice Blue</string>
+				<string>Sunset</string>
+				<string>Monochrome</string>
+				<string>Matrix</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
