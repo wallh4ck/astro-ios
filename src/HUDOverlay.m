@@ -73,12 +73,107 @@ static NSString *HUDMemoryText(double megabytes) {
 
 @end
 
+#pragma mark - Sparkline
+
+@interface HUDGraphView : UIView
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *samples;
+@property (nonatomic, strong) UIColor *lineColor;
+@property (nonatomic, assign) double fixedMax;
+- (void)applyColor:(UIColor *)color;
+- (void)addSample:(double)value;
+@end
+
+@implementation HUDGraphView
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (!self) return nil;
+
+    self.backgroundColor = UIColor.clearColor;
+    self.opaque = NO;
+    self.userInteractionEnabled = NO;
+    _samples = [NSMutableArray array];
+    _lineColor = UIColor.whiteColor;
+    return self;
+}
+
+- (void)applyColor:(UIColor *)color {
+    self.lineColor = color;
+    [self setNeedsDisplay];
+}
+
+- (void)addSample:(double)value {
+    if (!isfinite(value)) return;
+    [self.samples addObject:@(value)];
+    if (self.samples.count > 30) {
+        [self.samples removeObjectAtIndex:0];
+    }
+    [self setNeedsDisplay];
+}
+
+- (void)drawRect:(CGRect)rect {
+    if (self.samples.count < 2) return;
+
+    double minimum = INFINITY;
+    double maximum = -INFINITY;
+    for (NSNumber *number in self.samples) {
+        double value = number.doubleValue;
+        if (value < minimum) minimum = value;
+        if (value > maximum) maximum = value;
+    }
+
+    if (self.fixedMax > 0.0) {
+        minimum = 0.0;
+        maximum = self.fixedMax;
+    }
+    if (!isfinite(minimum) || !isfinite(maximum)) return;
+    if (maximum - minimum < 0.001) maximum = minimum + 1.0;
+
+    CGFloat inset = 1.0;
+    CGFloat width = CGRectGetWidth(rect) - inset * 2.0;
+    CGFloat height = CGRectGetHeight(rect) - inset * 2.0;
+    if (width <= 0.0 || height <= 0.0) return;
+
+    UIBezierPath *line = [UIBezierPath bezierPath];
+    NSUInteger count = self.samples.count;
+    for (NSUInteger index = 0; index < count; index++) {
+        CGFloat x = inset + width * (CGFloat)index / (CGFloat)(count - 1);
+        double normalized = (self.samples[index].doubleValue - minimum) / (maximum - minimum);
+        if (normalized < 0.0) normalized = 0.0;
+        if (normalized > 1.0) normalized = 1.0;
+        CGFloat y = inset + height * (1.0 - (CGFloat)normalized);
+        if (index == 0) [line moveToPoint:CGPointMake(x, y)];
+        else [line addLineToPoint:CGPointMake(x, y)];
+    }
+    line.lineWidth = 1.0;
+    line.lineJoinStyle = kCGLineJoinRound;
+    line.lineCapStyle = kCGLineCapRound;
+
+    UIBezierPath *fill = [line copy];
+    [fill addLineToPoint:CGPointMake(inset + width, inset + height)];
+    [fill addLineToPoint:CGPointMake(inset, inset + height)];
+    [fill closePath];
+    [[self.lineColor colorWithAlphaComponent:0.15] setFill];
+    [fill fill];
+
+    [self.lineColor setStroke];
+    [line stroke];
+}
+
+@end
+
 #pragma mark - Row
 
 @interface HUDValueRow : UIView
 @property (nonatomic, strong) UILabel *nameLabel;
 @property (nonatomic, strong) UILabel *valueLabel;
+@property (nonatomic, strong) HUDGraphView *graphView;
+@property (nonatomic, strong) NSLayoutConstraint *graphWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *graphGapConstraint;
 - (instancetype)initWithTitle:(NSString *)title;
+- (void)setGraphVisible:(BOOL)visible;
+- (void)setGraphColumnVisible:(BOOL)visible;
+- (void)pushGraphSample:(double)value;
 - (void)applyTheme:(HUDTheme)theme scale:(CGFloat)scale;
 - (void)setValueText:(NSString *)text;
 @end
@@ -104,8 +199,17 @@ static NSString *HUDMemoryText(double megabytes) {
     _valueLabel.backgroundColor = UIColor.clearColor;
     _valueLabel.lineBreakMode = NSLineBreakByClipping;
 
+    _graphView = [[HUDGraphView alloc] initWithFrame:CGRectZero];
+    _graphView.translatesAutoresizingMaskIntoConstraints = NO;
+    _graphView.hidden = YES;
+
     [self addSubview:_nameLabel];
+    [self addSubview:_graphView];
     [self addSubview:_valueLabel];
+
+    _graphWidthConstraint = [_graphView.widthAnchor constraintEqualToConstant:0.0];
+    _graphGapConstraint = [_valueLabel.trailingAnchor
+        constraintEqualToAnchor:_graphView.leadingAnchor constant:0.0];
 
     [NSLayoutConstraint activateConstraints:@[
         [_nameLabel.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
@@ -113,10 +217,15 @@ static NSString *HUDMemoryText(double megabytes) {
         [_nameLabel.topAnchor constraintEqualToAnchor:self.topAnchor],
         [_nameLabel.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
 
-        [_valueLabel.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
         [_valueLabel.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
         [_valueLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:_nameLabel.trailingAnchor
                                                                constant:6.0],
+
+        [_graphView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [_graphView.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        [_graphView.heightAnchor constraintEqualToConstant:10.0],
+        _graphWidthConstraint,
+        _graphGapConstraint,
     ]];
 
     return self;
@@ -129,11 +238,35 @@ static NSString *HUDMemoryText(double megabytes) {
                                                         weight:UIFontWeightSemibold];
     _nameLabel.textColor = HUDThemeSecondary(theme);
     _valueLabel.textColor = HUDThemeAccent(theme);
+
+    [_graphView applyColor:HUDThemeAccent(theme)];
+    if ([_nameLabel.text isEqualToString:@"CPU"]) {
+        _graphView.fixedMax = 100.0;
+    } else if ([_nameLabel.text isEqualToString:@"FPS"]) {
+        _graphView.fixedMax = 120.0;
+    } else {
+        _graphView.fixedMax = 0.0;
+    }
 }
 
 - (void)setValueText:(NSString *)text {
     if ([_valueLabel.text isEqualToString:text]) return;
     _valueLabel.text = text ?: @"--";
+}
+
+- (void)setGraphVisible:(BOOL)visible {
+    self.graphView.hidden = !visible;
+    [self setNeedsLayout];
+}
+
+- (void)setGraphColumnVisible:(BOOL)visible {
+    self.graphWidthConstraint.constant = visible ? 36.0 : 0.0;
+    self.graphGapConstraint.constant = visible ? -5.0 : 0.0;
+    [self setNeedsLayout];
+}
+
+- (void)pushGraphSample:(double)value {
+    [self.graphView addSample:value];
 }
 
 @end
@@ -152,6 +285,9 @@ static NSString *HUDMemoryText(double megabytes) {
 - (void)applyTheme:(HUDTheme)theme scale:(CGFloat)scale;
 - (void)setVisible:(BOOL)visible forKey:(NSString *)key;
 - (void)setValue:(NSString *)value forKey:(NSString *)key;
+- (void)setGraphVisible:(BOOL)visible forKey:(NSString *)key;
+- (void)pushGraphSample:(double)value forKey:(NSString *)key;
+- (void)updateWidthForGraphsAnimated:(BOOL)animated;
 @end
 
 @implementation HUDCardView
@@ -237,7 +373,7 @@ static NSString *HUDMemoryText(double megabytes) {
                                constraint.firstAttribute == NSLayoutAttributeLeading)
                               ? 8.0 * s : -8.0 * s;
     }
-    self.widthConstraint.constant = 150.0 * s;
+    [self updateWidthForGraphsAnimated:NO];
 
     UIFont *headerFont = [UIFont systemFontOfSize:8.5 * s weight:UIFontWeightBold];
     NSAttributedString *header = [[NSAttributedString alloc]
@@ -268,6 +404,42 @@ static NSString *HUDMemoryText(double megabytes) {
     [self.rows[key] setValueText:value];
 }
 
+- (void)setGraphVisible:(BOOL)visible forKey:(NSString *)key {
+    [self.rows[key] setGraphVisible:visible];
+    [self updateWidthForGraphsAnimated:YES];
+}
+
+- (void)updateWidthForGraphsAnimated:(BOOL)animated {
+    BOOL hasGraph = NO;
+    for (HUDValueRow *row in self.rows.allValues) {
+        if (!row.graphView.hidden) {
+            hasGraph = YES;
+            break;
+        }
+    }
+
+    for (HUDValueRow *row in self.rows.allValues) {
+        [row setGraphColumnVisible:hasGraph];
+    }
+
+    CGFloat width = (150.0 + (hasGraph ? 41.0 : 0.0)) * self.scale;
+    if (fabs(width - self.widthConstraint.constant) < 0.5) return;
+
+    self.widthConstraint.constant = width;
+    [self setNeedsLayout];
+    [self.superview setNeedsLayout];
+
+    if (animated) {
+        [UIView animateWithDuration:0.18 animations:^{
+            [self.superview layoutIfNeeded];
+        }];
+    }
+}
+
+- (void)pushGraphSample:(double)value forKey:(NSString *)key {
+    [self.rows[key] pushGraphSample:value];
+}
+
 @end
 
 #pragma mark - Root overlay
@@ -280,6 +452,8 @@ static NSString *HUDMemoryText(double megabytes) {
 - (void)applyTheme:(HUDTheme)theme scale:(CGFloat)scale position:(HUDPosition)position;
 - (void)setVisible:(BOOL)visible forKey:(NSString *)key;
 - (void)setValue:(NSString *)value forKey:(NSString *)key;
+- (void)setGraphVisible:(BOOL)visible forKey:(NSString *)key;
+- (void)pushGraphSample:(double)value forKey:(NSString *)key;
 @end
 
 @implementation HUDRootView
@@ -317,6 +491,14 @@ static NSString *HUDMemoryText(double megabytes) {
 
 - (void)setValue:(NSString *)value forKey:(NSString *)key {
     [self.card setValue:value forKey:key];
+}
+
+- (void)setGraphVisible:(BOOL)visible forKey:(NSString *)key {
+    [self.card setGraphVisible:visible forKey:key];
+}
+
+- (void)pushGraphSample:(double)value forKey:(NSString *)key {
+    [self.card pushGraphSample:value forKey:key];
 }
 
 - (void)layoutSubviews {
@@ -401,6 +583,10 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
 @property (nonatomic, assign) CFTimeInterval fpsWindowStart;
 @property (nonatomic, assign) CFTimeInterval lastDisplayTime;
 @property (nonatomic, assign) double smoothedFrameTime;
+@property (nonatomic, assign) double lastFPS;
+@property (nonatomic, assign) double lastFrameTimeMS;
+@property (nonatomic, assign) double lastMemoryMB;
+@property (nonatomic, assign) double lastCPUPercent;
 + (instancetype)sharedManager;
 - (void)start;
 - (void)applyPreferences;
@@ -413,6 +599,8 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
 - (void)displayTick:(CADisplayLink *)link;
 - (void)statsTick:(NSTimer *)timer;
 - (void)updateStats;
+- (void)publishAppSample;
+- (void)pushGraphSamples;
 @end
 
 @implementation HUDManager
@@ -608,6 +796,11 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
         BOOL visible = HUDBoolPreference(toggleKey, YES);
         [self.root setVisible:visible forKey:rowKey];
     }
+
+    [self.root setGraphVisible:HUDBoolPreference(@"graphFPS", NO) forKey:HUDRowFPS];
+    [self.root setGraphVisible:HUDBoolPreference(@"graphCPU", NO) forKey:HUDRowCPU];
+    [self.root setGraphVisible:HUDBoolPreference(@"graphRAM", NO) forKey:HUDRowRAM];
+    [self.root setGraphVisible:HUDBoolPreference(@"graphFrameTime", NO) forKey:HUDRowFrame];
 }
 
 - (void)startRendering {
@@ -667,6 +860,9 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
         double fps = (double)self.frameCount / elapsed;
         double frameTimeMS = self.smoothedFrameTime * 1000.0;
 
+        self.lastFPS = fps;
+        self.lastFrameTimeMS = frameTimeMS;
+
         [self.root setValue:[NSString stringWithFormat:@"%.1f", fps] forKey:HUDRowFPS];
         [self.root setValue:[NSString stringWithFormat:@"%.1f ms", frameTimeMS]
                     forKey:HUDRowFrame];
@@ -680,6 +876,8 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
     [self applyPreferences];
     if (!self.displayLink) return;
     [self updateStats];
+    [self publishAppSample];
+    [self pushGraphSamples];
 }
 
 - (void)updateStats {
@@ -708,7 +906,10 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
         if (isnan(temperature)) temperature = [sampler systemTemperature];
     }
 
+    self.lastCPUPercent = cpu;
+
     double memory = [sampler processMemoryMB];
+    self.lastMemoryMB = memory;
 
     UIDevice *device = [UIDevice currentDevice];
     device.batteryMonitoringEnabled = YES;
@@ -733,6 +934,26 @@ static void HUDDarwinCallback(CFNotificationCenterRef center,
     [self.root setValue:HUDMemoryText(memory) forKey:HUDRowRAM];
     [self.root setValue:thermal forKey:HUDRowThermal];
     [self.root setValue:battery forKey:HUDRowBattery];
+}
+
+- (void)pushGraphSamples {
+    [self.root pushGraphSample:self.lastFPS forKey:HUDRowFPS];
+    [self.root pushGraphSample:self.lastFrameTimeMS forKey:HUDRowFrame];
+    [self.root pushGraphSample:self.lastCPUPercent forKey:HUDRowCPU];
+    [self.root pushGraphSample:self.lastMemoryMB forKey:HUDRowRAM];
+}
+
+- (void)publishAppSample {
+    if (HUDIsSpringBoard()) return;
+    if (self.lastFPS <= 0.0) return;
+
+    NSDictionary *sample = @{
+        @"fps": @(self.lastFPS),
+        @"frame": @(self.lastFrameTimeMS),
+        @"ram": @(self.lastMemoryMB),
+        @"ts": @(CFAbsoluteTimeGetCurrent()),
+    };
+    HUDSetPreferenceInDomain(HUD_RUNTIME_DOMAIN, @"appSample", sample);
 }
 
 @end

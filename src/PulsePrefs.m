@@ -34,16 +34,25 @@ static NSString *PulseTitleForValue(NSArray<NSString *> *values,
     return titles[index];
 }
 
-static NSArray<NSDictionary *> *PulseBlockItems(void) {
+static NSArray<NSDictionary *> *PulseBlockItems(BOOL widget) {
+    NSString *prefix = widget ? @"widget" : @"";
     return @[
-        @{@"key": @"showFPS",       @"title": @"FPS"},
-        @{@"key": @"showFrameTime", @"title": @"Время кадра"},
-        @{@"key": @"showCPU",       @"title": @"Загрузка CPU"},
-        @{@"key": @"showTemp",      @"title": @"Температура"},
-        @{@"key": @"showRAM",       @"title": @"Память приложения"},
-        @{@"key": @"showThermal",   @"title": @"Термостатус"},
-        @{@"key": @"showBattery",   @"title": @"Батарея"},
+        @{@"key": [prefix stringByAppendingString:@"showFPS"],       @"title": @"FPS"},
+        @{@"key": [prefix stringByAppendingString:@"showFrameTime"], @"title": @"Время кадра"},
+        @{@"key": [prefix stringByAppendingString:@"showCPU"],       @"title": @"Загрузка CPU"},
+        @{@"key": [prefix stringByAppendingString:@"showTemp"],      @"title": @"Температура"},
+        @{@"key": [prefix stringByAppendingString:@"showRAM"],       @"title": @"Память приложения"},
+        @{@"key": [prefix stringByAppendingString:@"showThermal"],   @"title": @"Термостатус"},
+        @{@"key": [prefix stringByAppendingString:@"showBattery"],   @"title": @"Батарея"},
     ];
+}
+
+static NSArray<NSString *> *PulseGraphKeys(void) {
+    return @[@"graphFPS", @"graphCPU", @"graphRAM", @"graphFrameTime"];
+}
+
+static NSArray<NSString *> *PulseGraphTitles(void) {
+    return @[@"FPS", @"CPU", @"Память", @"Время кадра"];
 }
 
 #pragma mark - Slider cell
@@ -170,14 +179,15 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 
 @end
 
-#pragma mark - Settings controller
+#pragma mark - Options controller
 
-@interface PulseSettingsController : PSViewController <UITableViewDataSource, UITableViewDelegate>
+@interface PulseOptionsController : PSViewController <UITableViewDataSource, UITableViewDelegate>
+@property (nonatomic, assign) BOOL widgetMode;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSArray<NSDictionary *> *blockItems;
 @end
 
-@implementation PulseSettingsController
+@implementation PulseOptionsController
 
 - (void)loadView {
     UITableView *tableView = [[UITableView alloc] initWithFrame:CGRectZero
@@ -191,8 +201,8 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    self.title = @"Pulse";
-    self.blockItems = PulseBlockItems();
+    self.title = self.widgetMode ? @"Виджет" : @"Оверлей";
+    self.blockItems = PulseBlockItems(self.widgetMode);
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
 
     [self.tableView registerClass:[PulseSliderCell class]
@@ -205,30 +215,47 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 4;
+    return self.widgetMode ? 2 : 5;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    if (self.widgetMode) {
+        return section == 0 ? self.blockItems.count : 1;
+    }
     switch (section) {
         case 0: return 1;
         case 1: return self.blockItems.count;
         case 2: return 2;
         case 3: return 1;
+        case 4: return PulseGraphKeys().count;
     }
     return 0;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if (self.widgetMode) {
+        return section == 0 ? @"Блоки виджета" : @"Цветовая схема";
+    }
     switch (section) {
         case 0: return @"Основное";
         case 1: return @"Блоки статистики";
         case 2: return @"Позиция и масштаб";
         case 3: return @"Цветовая схема";
+        case 4: return @"Графики";
     }
     return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (self.widgetMode) {
+        if (section != 1) return nil;
+        return @"Добавьте модуль «Pulse» в Пункт управления: "
+                "Настройки → Пункт управления. "
+                "Блоки и тема виджета настраиваются отдельно от оверлея.";
+    }
+    if (section == 4) {
+        return @"Графики показывают последние 30 секунд.";
+    }
     if (section != 0) return nil;
     return @"Включение и выключение — кнопка «Pulse» в Пункте управления. "
             "Если её нет, добавьте: Настройки → Пункт управления. "
@@ -275,6 +302,25 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
          cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (self.widgetMode) {
+        if (indexPath.section == 0) {
+            NSDictionary *item = self.blockItems[indexPath.row];
+            BOOL enabled = HUDBoolPreference(item[@"key"], YES);
+            return [self switchCellForTableView:tableView
+                                          title:item[@"title"]
+                                           isOn:enabled
+                                            tag:indexPath.row];
+        }
+
+        NSString *value = HUDStringPreference(@"widgetTheme", @"neon");
+        NSString *title = PulseTitleForValue(PulseThemeValues(),
+                                             PulseThemeTitles(),
+                                             value, @"Neon Green");
+        return [self buttonCellForTableView:tableView
+                                      title:@"Цветовая схема"
+                                     detail:title];
+    }
+
     if (indexPath.section == 0) {
         BOOL enabled = HUDBoolPreference(@"enabled", NO);
         return [self switchCellForTableView:tableView
@@ -318,6 +364,16 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
         return cell;
     }
 
+    if (indexPath.section == 4) {
+        NSArray<NSString *> *keys = PulseGraphKeys();
+        NSString *key = keys[indexPath.row];
+        BOOL enabled = HUDBoolPreference(key, NO);
+        return [self switchCellForTableView:tableView
+                                      title:PulseGraphTitles()[indexPath.row]
+                                       isOn:enabled
+                                        tag:100 + indexPath.row];
+    }
+
     NSString *value = HUDStringPreference(@"theme", @"neon");
     NSString *title = PulseTitleForValue(PulseThemeValues(),
                                          PulseThemeTitles(),
@@ -328,7 +384,22 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 }
 
 - (void)toggleChanged:(UISwitch *)toggle {
-    if (toggle.tag == 0) {
+    if (toggle.tag >= 100) {
+        NSArray<NSString *> *keys = PulseGraphKeys();
+        NSInteger index = toggle.tag - 100;
+        if (index >= 0 && index < (NSInteger)keys.count) {
+            HUDSetPreference(keys[index], @(toggle.on));
+        }
+        HUDPostNotification(HUD_NOTIFY_CHANGED);
+        return;
+    }
+
+    if (self.widgetMode) {
+        NSInteger index = toggle.tag;
+        if (index >= 0 && index < (NSInteger)self.blockItems.count) {
+            HUDSetPreference(self.blockItems[index][@"key"], @(toggle.on));
+        }
+    } else if (toggle.tag == 0) {
         HUDSetPreference(@"enabled", @(toggle.on));
     } else {
         NSInteger index = toggle.tag - 1;
@@ -353,6 +424,19 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
 
+    if (self.widgetMode) {
+        if (indexPath.section == 1) {
+            PulseChoiceController *choice = [[PulseChoiceController alloc] init];
+            choice.title = @"Цветовая схема виджета";
+            choice.preferenceKey = @"widgetTheme";
+            choice.values = PulseThemeValues();
+            choice.titles = PulseThemeTitles();
+            choice.selectedValue = HUDStringPreference(@"widgetTheme", @"neon");
+            [self.navigationController pushViewController:choice animated:YES];
+        }
+        return;
+    }
+
     if (indexPath.section == 2 && indexPath.row == 0) {
         PulseChoiceController *choice = [[PulseChoiceController alloc] init];
         choice.title = @"Позиция оверлея";
@@ -373,6 +457,88 @@ static NSArray<NSDictionary *> *PulseBlockItems(void) {
         choice.selectedValue = HUDStringPreference(@"theme", @"neon");
         [self.navigationController pushViewController:choice animated:YES];
     }
+}
+
+@end
+
+#pragma mark - Root settings controller
+
+@interface PulseSettingsController : PSViewController <UITableViewDataSource, UITableViewDelegate>
+@property (nonatomic, strong) UITableView *tableView;
+@end
+
+@implementation PulseSettingsController
+
+- (void)loadView {
+    UITableView *tableView = [[UITableView alloc] initWithFrame:CGRectZero
+                                                          style:UITableViewStyleInsetGrouped];
+    tableView.dataSource = self;
+    tableView.delegate = self;
+    self.tableView = tableView;
+    self.view = tableView;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"Pulse";
+    self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.tableView reloadData];
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 1;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return 2;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return @"Режимы";
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return @"Кнопка «Pulse» в Пункте управления включает оверлей. "
+            "Виджет «Pulse» — отдельный модуль 3×2 в Пункте управления.";
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView
+         cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    static NSString *identifier = @"ModeCell";
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+    if (!cell) {
+        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
+                                      reuseIdentifier:identifier];
+    }
+
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+
+    if (indexPath.row == 0) {
+        cell.textLabel.text = @"Оверлей";
+        cell.detailTextLabel.text = HUDBoolPreference(@"enabled", NO)
+            ? @"Включён"
+            : @"Выключен";
+    } else {
+        NSString *theme = HUDStringPreference(@"widgetTheme", @"neon");
+        cell.textLabel.text = @"Виджет";
+        cell.detailTextLabel.text = PulseTitleForValue(PulseThemeValues(),
+                                                       PulseThemeTitles(),
+                                                       theme, @"Neon Green");
+    }
+
+    return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+
+    PulseOptionsController *options = [[PulseOptionsController alloc] init];
+    options.widgetMode = (indexPath.row == 1);
+    [self.navigationController pushViewController:options animated:YES];
 }
 
 @end

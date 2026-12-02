@@ -1,8 +1,8 @@
 Package: com.astro.pulse
 Name: Pulse
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: System statistics HUD (FPS, frame time, CPU, temperature, RAM, thermal state, battery) with per-block toggles, six overlay positions, scale slider, six color themes and a Control Center toggle. Rootless iOS 16.
+Description: System statistics HUD (FPS, frame time, CPU, temperature, RAM, thermal state, battery) with per-block toggles, six overlay positions, scale slider, six color themes, a Control Center toggle and a 3x2 Control Center widget with its own blocks and theme. Rootless iOS 16.
 Maintainer: ASTRO
 Author: ASTRO
 Section: Tweaks
